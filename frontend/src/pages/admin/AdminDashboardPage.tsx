@@ -331,10 +331,10 @@ export const AdminDashboardPage: React.FC = () => {
             <p className="text-xl font-black text-gray-900 tracking-tight">
               Rp {summary ? Number(summary.pos.saldoKas).toLocaleString('id-ID') : '0'}
             </p>
-            <div className="flex items-center justify-between mt-1.5 gap-2">
-              <span className="text-[10px] font-semibold text-forest-700 bg-forest-50 px-2 py-0.5 rounded-full inline-block">
-                Akumulasi Otomatis Transaksi Pos
-              </span>
+            <p className="text-[11px] text-gray-400 font-medium mt-1">
+              Akumulasi otomatis transaksi pos
+            </p>
+            <div className="mt-2">
               <button
                 type="button"
                 onClick={() => {
@@ -342,7 +342,7 @@ export const AdminDashboardPage: React.FC = () => {
                   setPotonganError(null);
                   setIsPotonganModalOpen(true);
                 }}
-                className="text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full inline-flex items-center space-x-1 transition"
+                className="text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full inline-flex items-center space-x-1 transition"
                 title="Atur potongan persen untuk pembayaran Tunai Direct"
               >
                 <Pencil className="w-2.5 h-2.5" />
