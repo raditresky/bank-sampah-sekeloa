@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { sampahApi } from '../../api/sampah.api';
 import { userApi } from '../../api/user.api';
 import { transaksiApi } from '../../api/transaksi.api';
+import { kasPosApi } from '../../api/kaspos.api';
 import { SampahItem, User, StatusPembayaran } from '../../types';
 import { db } from '../../db/offlineDb';
 import {
@@ -49,6 +50,7 @@ export const TimbanganPage: React.FC = () => {
   // Input Bobot per Sampah (disimpan sebagai string agar input desimal "0.", "1.25" lancar diketik)
   const [rawWeights, setRawWeights] = useState<Record<string, string>>({});
   const [metodePembayaran, setMetodePembayaran] = useState<StatusPembayaran>('TABUNGAN');
+  const [potonganTunaiPersen, setPotonganTunaiPersen] = useState<number>(0);
 
   // Submit State
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -78,6 +80,16 @@ export const TimbanganPage: React.FC = () => {
     };
 
     fetchRecentNasabah();
+
+    // Ambil pengaturan potongan Tunai Direct untuk RW petugas
+    kasPosApi
+      .getPetugasKasList()
+      .then((res) => {
+        if (res.data && res.data.length > 0) {
+          setPotonganTunaiPersen(Number(res.data[0].potonganTunaiPersen || 0));
+        }
+      })
+      .catch(() => {});
   }, [user?.rw]);
 
   // Load Katalog Sampah
@@ -718,9 +730,17 @@ export const TimbanganPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-gray-500 font-medium block">Total Diterima</span>
+                    <span className="text-[10px] text-gray-500 font-medium block">
+                      {metodePembayaran === 'TUNAI' && potonganTunaiPersen > 0
+                        ? `Total Diterima (Potongan ${potonganTunaiPersen}%)`
+                        : 'Total Diterima'}
+                    </span>
                     <span className="text-lg font-black text-forest-900 tracking-tight leading-tight">
-                      Rp {totalHarga.toLocaleString('id-ID')}
+                      Rp{' '}
+                      {(metodePembayaran === 'TUNAI' && potonganTunaiPersen > 0
+                        ? Math.max(0, totalHarga - Math.round(totalHarga * (potonganTunaiPersen / 100)))
+                        : totalHarga
+                      ).toLocaleString('id-ID')}
                     </span>
                   </div>
                 </div>
@@ -852,11 +872,21 @@ export const TimbanganPage: React.FC = () => {
                 <div>
                   <p className="text-[10px] text-forest-700 font-semibold">Total Berat &amp; Rupiah</p>
                   <p className="font-bold text-forest-950 text-sm">{totalBerat} Kg</p>
+                  {metodePembayaran === 'TUNAI' && potonganTunaiPersen > 0 && (
+                    <p className="text-[10px] text-amber-700 font-semibold mt-0.5">
+                      Potongan Tunai {potonganTunaiPersen}%: -Rp{' '}
+                      {Math.round(totalHarga * (potonganTunaiPersen / 100)).toLocaleString('id-ID')}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-forest-700 font-semibold">Total Nilai</p>
                   <p className="font-black text-forest-950 text-base">
-                    Rp {totalHarga.toLocaleString('id-ID')}
+                    Rp{' '}
+                    {(metodePembayaran === 'TUNAI' && potonganTunaiPersen > 0
+                      ? Math.max(0, totalHarga - Math.round(totalHarga * (potonganTunaiPersen / 100)))
+                      : totalHarga
+                    ).toLocaleString('id-ID')}
                   </p>
                 </div>
               </div>

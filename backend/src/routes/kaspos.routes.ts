@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { kasPosController } from '../controllers/kaspos.controller';
 import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { validateBody } from '../middleware/validate.middleware';
-import { updateSaldoKasSchema } from '../validations/kaspos.validation';
+import { updateSaldoKasSchema, updatePotonganTunaiSchema } from '../validations/kaspos.validation';
 import { UserRole } from '@prisma/client';
 
 const router = Router();
@@ -22,6 +22,15 @@ router.put(
   requireRole(UserRole.ADMIN_RW),
   validateBody(updateSaldoKasSchema),
   (req: any, res, next) => kasPosController.updateSaldoKas(req, res, next)
+);
+
+// PUT /api/v1/kaspos/potongan-tunai - Update persentase potongan Tunai Direct per RW
+router.put(
+  '/potongan-tunai',
+  authenticate,
+  requireRole(UserRole.ADMIN_RW),
+  validateBody(updatePotonganTunaiSchema),
+  (req: any, res, next) => kasPosController.updatePotonganTunai(req, res, next)
 );
 
 export default router;

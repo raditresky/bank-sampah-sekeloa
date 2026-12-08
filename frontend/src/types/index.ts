@@ -112,6 +112,7 @@ export interface DashboardAdminSummary {
     namaUnit: string;
     saldoKas: number;
     targetKg: number;
+    potonganTunaiPersen?: number;
     progressPersen: number;
   };
   statistikHariIni: {

@@ -27,6 +27,21 @@ export class KasPosController {
       next(error);
     }
   }
+
+  async updatePotonganTunai(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const result = await kasPosService.updatePotonganTunai(req.user!, req.body);
+      return sendSuccess(
+        res,
+        result,
+        `Potongan Tunai Direct untuk ${result.rw} berhasil diperbarui menjadi ${Number(
+          result.potonganTunaiPersen
+        )}%.`
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const kasPosController = new KasPosController();

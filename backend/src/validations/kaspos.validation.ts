@@ -10,3 +10,13 @@ export const updateSaldoKasSchema = z.object({
 });
 
 export type UpdateSaldoKasInput = z.infer<typeof updateSaldoKasSchema>;
+
+export const updatePotonganTunaiSchema = z.object({
+  potonganTunaiPersen: z
+    .number()
+    .min(0, 'Potongan minimal 0%')
+    .max(100, 'Potongan maksimal 100%')
+    .or(z.string().regex(/^\d+(\.\d+)?$/).transform(Number)),
+});
+
+export type UpdatePotonganTunaiInput = z.infer<typeof updatePotonganTunaiSchema>;

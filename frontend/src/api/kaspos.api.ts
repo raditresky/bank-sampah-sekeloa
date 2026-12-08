@@ -6,6 +6,7 @@ export interface PetugasKasItem {
   nomorHp: string;
   role: string;
   saldoKas: number;
+  potonganTunaiPersen?: number;
   updatedAt: string;
 }
 
@@ -20,6 +21,12 @@ export const kasPosApi = {
     catatan?: string;
   }): Promise<{ data: PetugasKasItem; message: string }> => {
     const res = await api.put('/kaspos/update', payload);
+    return res.data;
+  },
+  updatePotonganTunai: async (payload: {
+    potonganTunaiPersen: number;
+  }): Promise<{ data: { rw: string; namaUnit: string; potonganTunaiPersen: number }; message: string }> => {
+    const res = await api.put('/kaspos/potongan-tunai', payload);
     return res.data;
   },
 };

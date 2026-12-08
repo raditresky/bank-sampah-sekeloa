@@ -52,6 +52,12 @@ export const AdminDashboardPage: React.FC = () => {
   const [submittingNasabah, setSubmittingNasabah] = useState<boolean>(false);
   const [nasabahFeedback, setNasabahFeedback] = useState<{ type: 'success' | 'error'; message: string; createdUser?: any } | null>(null);
 
+  // Modal Potongan Tunai Direct (%)
+  const [isPotonganModalOpen, setIsPotonganModalOpen] = useState<boolean>(false);
+  const [potonganInput, setPotonganInput] = useState<string>('0');
+  const [submittingPotongan, setSubmittingPotongan] = useState<boolean>(false);
+  const [potonganError, setPotonganError] = useState<string | null>(null);
+
   // Action confirm modal (Approve / Reject single request)
   const [actionModal, setActionModal] = useState<{
     isOpen: boolean;
@@ -325,10 +331,23 @@ export const AdminDashboardPage: React.FC = () => {
             <p className="text-xl font-black text-gray-900 tracking-tight">
               Rp {summary ? Number(summary.pos.saldoKas).toLocaleString('id-ID') : '0'}
             </p>
-            <div className="flex items-center justify-between mt-1">
+            <div className="flex items-center justify-between mt-1.5 gap-2">
               <span className="text-[10px] font-semibold text-forest-700 bg-forest-50 px-2 py-0.5 rounded-full inline-block">
                 Akumulasi Otomatis Transaksi Pos
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPotonganInput(String(summary?.pos.potonganTunaiPersen ?? 0));
+                  setPotonganError(null);
+                  setIsPotonganModalOpen(true);
+                }}
+                className="text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full inline-flex items-center space-x-1 transition"
+                title="Atur potongan persen untuk pembayaran Tunai Direct"
+              >
+                <Pencil className="w-2.5 h-2.5" />
+                <span>Potongan Tunai: {summary?.pos.potonganTunaiPersen ?? 0}%</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1000,6 +1019,117 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
               </form>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Pengaturan Potongan Tunai Direct (%) */}
+      {isPotonganModalOpen && (
+        <div
+          className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsPotonganModalOpen(false); }}
+        >
+          <div className="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-gray-900">Potongan Tunai Direct</h3>
+                <p className="text-[11px] text-gray-500">
+                  Berlaku otomatis untuk pembayaran Tunai di {summary?.pos.rw || user?.rw}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPotonganModalOpen(false)}
+                className="p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {potonganError && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-2.5 text-xs text-red-700 flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{potonganError}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPotonganError(null);
+                const val = Number(potonganInput);
+                if (isNaN(val) || val < 0 || val > 100) {
+                  setPotonganError('Masukkan persentase antara 0 sampai 100.');
+                  return;
+                }
+                setSubmittingPotongan(true);
+                try {
+                  await kasPosApi.updatePotonganTunai({ potonganTunaiPersen: val });
+                  setSummary((prev) =>
+                    prev
+                      ? { ...prev, pos: { ...prev.pos, potonganTunaiPersen: val } }
+                      : prev
+                  );
+                  setIsPotonganModalOpen(false);
+                } catch (err: any) {
+                  setPotonganError(err.response?.data?.message || 'Gagal menyimpan pengaturan.');
+                } finally {
+                  setSubmittingPotongan(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Persentase Pengurangan (%)
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    required
+                    value={potonganInput}
+                    onChange={(e) => setPotonganInput(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-forest-800 pr-10"
+                  />
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-gray-400">
+                    %
+                  </span>
+                </div>
+                <p className="text-[10px] text-gray-400 mt-1.5">
+                  Isi <strong>0</strong> jika tidak ada potongan. Contoh: isi <strong>5</strong> untuk potongan 5% saat nasabah memilih Tunai Direct.
+                </p>
+              </div>
+
+              <div className="flex space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPotonganModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingPotongan}
+                  className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-forest-900 hover:bg-forest-950 shadow-md transition disabled:opacity-50 flex items-center justify-center space-x-1.5"
+                >
+                  {submittingPotongan ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Simpan</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

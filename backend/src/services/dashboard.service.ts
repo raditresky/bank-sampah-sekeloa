@@ -173,6 +173,7 @@ export class DashboardService {
     });
 
     const targetKg = kasPos ? Number(kasPos.targetKg) : 500;
+    const potonganTunaiPersen = kasPos ? Number(kasPos.potonganTunaiPersen || 0) : 0;
     const progressPersen = Math.min(100, Math.round((totalKgHariIni / targetKg) * 100));
 
     return {
@@ -182,6 +183,7 @@ export class DashboardService {
         namaUnit: kasPos?.namaUnit || `Pos Sampiah ${rw}`,
         saldoKas: saldoKasRw,
         targetKg,
+        potonganTunaiPersen,
         progressPersen,
       },
       statistikHariIni: {

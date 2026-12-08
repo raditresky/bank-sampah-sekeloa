@@ -62,12 +62,13 @@ model User {
 }
 
 model KasPos {
-  id         Int      @id @default(autoincrement())
-  rw         String   @unique @db.VarChar(10) // e.g. "RW 08"
-  namaUnit   String   @map("nama_unit") @db.VarChar(255) // e.g. "Unit Flamboyan 50"
-  saldoKas   Decimal  @default(0) @map("saldo_kas") @db.Decimal(12, 2)
-  targetKg   Decimal  @default(500) @map("target_kg") @db.Decimal(10, 2)
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  id                  Int      @id @default(autoincrement())
+  rw                  String   @unique @db.VarChar(10) // e.g. "RW 08"
+  namaUnit            String   @map("nama_unit") @db.VarChar(255) // e.g. "Unit Flamboyan 50"
+  saldoKas            Decimal  @default(0) @map("saldo_kas") @db.Decimal(12, 2)
+  targetKg            Decimal  @default(500) @map("target_kg") @db.Decimal(10, 2)
+  potonganTunaiPersen Decimal  @default(0) @map("potongan_tunai_persen") @db.Decimal(5, 2)
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("kas_pos")
 }

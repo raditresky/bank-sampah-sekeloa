@@ -59,7 +59,8 @@ export class TransaksiService {
       };
     });
 
-    // 4. Jika pembayaran TUNAI, periksa kecukupan Saldo Kas Pos RW
+    // 4. Jika pembayaran TUNAI, terapkan potongan persen RW (jika ada) dan periksa kecukupan Saldo Kas Pos RW
+    let finalTotalHarga = totalHarga;
     if (input.statusPembayaran === StatusPembayaran.TUNAI) {
       const kasPos = await kasPosRepository.findByRw(petugas.rw);
       if (!kasPos) {
@@ -68,11 +69,17 @@ export class TransaksiService {
         throw error;
       }
 
-      if (Number(kasPos.saldoKas) < totalHarga) {
+      const potonganPersen = Number(kasPos.potonganTunaiPersen || 0);
+      if (potonganPersen > 0) {
+        const nominalPotongan = Math.round(totalHarga * (potonganPersen / 100));
+        finalTotalHarga = Math.max(0, totalHarga - nominalPotongan);
+      }
+
+      if (Number(kasPos.saldoKas) < finalTotalHarga) {
         const error: any = new Error(
           `Saldo kas pos RW tidak mencukupi (Tersedia: Rp ${Number(
             kasPos.saldoKas
-          ).toLocaleString('id-ID')}, Dibutuhkan: Rp ${totalHarga.toLocaleString('id-ID')}).`
+          ).toLocaleString('id-ID')}, Dibutuhkan: Rp ${finalTotalHarga.toLocaleString('id-ID')}).`
         );
         error.statusCode = 400;
         throw error;
@@ -87,7 +94,7 @@ export class TransaksiService {
       statusPembayaran: input.statusPembayaran,
       clientOfflineId: input.clientOfflineId,
       totalBerat: Math.round(totalBerat * 100) / 100,
-      totalHarga,
+      totalHarga: finalTotalHarga,
       items: calculatedItems,
     });
   }
