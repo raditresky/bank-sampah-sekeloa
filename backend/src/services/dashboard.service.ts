@@ -102,27 +102,36 @@ export class DashboardService {
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 
-    // Kas Pos RW dihitung otomatis:
-    // Saldo Kas = Total Nilai Transaksi Setoran Sampah di RW tersebut - Total Pencairan Tabungan yang Telah Disetujui di RW tersebut
-    const totalSetoranAgg = await prisma.transaksiSampah.aggregate({
-      where: { rwPos: rw },
-      _sum: { totalHarga: true },
-    });
-    const totalSetoranRw = Number(totalSetoranAgg._sum.totalHarga || 0);
+    const kasPos = await kasPosRepository.findByRw(rw);
+    const potonganPersen = kasPos ? Number(kasPos.potonganTunaiPersen || 0) : 0;
 
-    const totalPencairanAgg = await prisma.pencairanTabungan.aggregate({
-      where: {
-        rwPos: rw,
-        status: 'DISETUJUI',
-      },
-      _sum: { jumlahNominal: true },
-    });
+    // Kas Pos RW dihitung otomatis:
+    // Saldo Kas = Total Setoran TABUNGAN + Total Potongan dari Setoran TUNAI - Total Pencairan DISETUJUI
+    const [totalTabunganAgg, totalTunaiAgg, totalPencairanAgg] = await Promise.all([
+      prisma.transaksiSampah.aggregate({
+        where: { rwPos: rw, statusPembayaran: 'TABUNGAN' },
+        _sum: { totalHarga: true },
+      }),
+      prisma.transaksiSampah.aggregate({
+        where: { rwPos: rw, statusPembayaran: 'TUNAI' },
+        _sum: { totalHarga: true },
+      }),
+      prisma.pencairanTabungan.aggregate({
+        where: { rwPos: rw, status: 'DISETUJUI' },
+        _sum: { jumlahNominal: true },
+      }),
+    ]);
+
+    const totalSetoranTabungan = Number(totalTabunganAgg._sum.totalHarga || 0);
+    const totalSetoranTunai = Number(totalTunaiAgg._sum.totalHarga || 0);
+    const totalPotonganTunai =
+      potonganPersen > 0 && potonganPersen < 100
+        ? Math.round(totalSetoranTunai * (potonganPersen / (100 - potonganPersen)))
+        : 0;
     const totalPencairanRw = Number(totalPencairanAgg._sum.jumlahNominal || 0);
 
     // Saldo kas riil saat ini (tidak boleh negatif)
-    const saldoKasRw = Math.max(0, totalSetoranRw - totalPencairanRw);
-
-    const kasPos = await kasPosRepository.findByRw(rw);
+    const saldoKasRw = Math.max(0, totalSetoranTabungan + totalPotonganTunai - totalPencairanRw);
 
     // Transaksi hari ini di RW
     const transaksiHariIni = await prisma.transaksiSampah.findMany({

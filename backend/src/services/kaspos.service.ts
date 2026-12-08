@@ -23,24 +23,34 @@ export class KasPosService {
       return [];
     }
 
-    // Saldo kas otomatis dihitung dari akumulasi transaksi setoran dikurangi pencairan yang disetujui di RW
-    const totalSetoranAgg = await prisma.transaksiSampah.aggregate({
-      where: { rwPos: user.rw },
-      _sum: { totalHarga: true },
-    });
-    const totalSetoranRw = Number(totalSetoranAgg._sum.totalHarga || 0);
+    const kasPos = await kasPosRepository.findByRw(user.rw);
+    const potonganPersen = kasPos ? Number(kasPos.potonganTunaiPersen || 0) : 0;
 
-    const totalPencairanAgg = await prisma.pencairanTabungan.aggregate({
-      where: {
-        rwPos: user.rw,
-        status: 'DISETUJUI',
-      },
-      _sum: { jumlahNominal: true },
-    });
+    // Saldo kas otomatis: Total Setoran TABUNGAN + Total Potongan dari Setoran TUNAI - Pencairan DISETUJUI
+    const [totalTabunganAgg, totalTunaiAgg, totalPencairanAgg] = await Promise.all([
+      prisma.transaksiSampah.aggregate({
+        where: { rwPos: user.rw, statusPembayaran: 'TABUNGAN' },
+        _sum: { totalHarga: true },
+      }),
+      prisma.transaksiSampah.aggregate({
+        where: { rwPos: user.rw, statusPembayaran: 'TUNAI' },
+        _sum: { totalHarga: true },
+      }),
+      prisma.pencairanTabungan.aggregate({
+        where: { rwPos: user.rw, status: 'DISETUJUI' },
+        _sum: { jumlahNominal: true },
+      }),
+    ]);
+
+    const totalSetoranTabungan = Number(totalTabunganAgg._sum.totalHarga || 0);
+    const totalSetoranTunai = Number(totalTunaiAgg._sum.totalHarga || 0);
+    const totalPotonganTunai =
+      potonganPersen > 0 && potonganPersen < 100
+        ? Math.round(totalSetoranTunai * (potonganPersen / (100 - potonganPersen)))
+        : 0;
     const totalPencairanRw = Number(totalPencairanAgg._sum.jumlahNominal || 0);
 
-    const saldoKasRw = Math.max(0, totalSetoranRw - totalPencairanRw);
-    const kasPos = await kasPosRepository.findByRw(user.rw);
+    const saldoKasRw = Math.max(0, totalSetoranTabungan + totalPotonganTunai - totalPencairanRw);
 
     return [
       {
